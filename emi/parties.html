@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Parties - EMI</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #ffffff;
+      }
+
+      .gallery-container {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        perspective: 1000px;
+      }
+
+      .gallery-track {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transform-style: preserve-3d;
+      }
+
+      .flyer-item {
+        position: absolute;
+        transition: all 0.5s ease;
+        transform-style: preserve-3d;
+      }
+
+      .flyer-frame {
+        background: white;
+        padding: 10px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+      }
+
+      .flyer-frame img {
+        display: block;
+        max-height: 60vh;
+        max-width: 40vw;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+      }
+
+      /* Party info footer */
+      .party-info {
+        opacity: 0;
+        max-height: 0;
+        overflow: hidden;
+        transition: all 0.4s ease;
+        text-align: center;
+        padding: 0 10px;
+      }
+
+      .flyer-item.active .party-info {
+        opacity: 1;
+        max-height: 200px;
+        padding: 20px 10px;
+      }
+
+      .party-info h3 {
+        margin: 0 0 8px 0;
+        font-size: 1.2rem;
+        font-weight: 500;
+        color: #1a1a1a;
+      }
+
+      .party-info .party-date {
+        font-size: 0.95rem;
+        color: #666;
+        margin-bottom: 6px;
+      }
+
+      .party-info .party-venue {
+        font-size: 0.9rem;
+        color: #888;
+      }
+
+      /* Navigation hint */
+      .scroll-hint {
+        position: fixed;
+        bottom: 30px;
+        left: 50%;
+        transform: translateX(-50%);
+        color: #666;
+        font-size: 0.9rem;
+        z-index: 100;
+        pointer-events: none;
+      }
+
+      /* Navbar override for this page */
+      .navbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 1000;
+        background: rgba(255,255,255,0.95);
+        backdrop-filter: blur(10px);
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="nav-container">
+        <a href="index.html" class="nav-brand"></a>
+        <ul class="nav-menu">
+          <li class="nav-item"><a href="index.html" class="nav-link">Home</a></li>
+          <li class="nav-item"><a href="parties.html" class="nav-link">Parties</a></li>
+          <li class="nav-item"><a href="sets.html" class="nav-link">Sets</a></li>
+          <li class="nav-item"><a href="#about" class="nav-link">About</a></li>
+        </ul>
+        <ul class="nav-right">
+          <li class="nav-item"><a href="#contact" class="nav-link">Contact</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <div class="gallery-container" id="galleryContainer">
+      <div class="gallery-track" id="galleryTrack">
+        <!-- Flyers will be added here dynamically -->
+      </div>
+    </div>
+
+    <div class="scroll-hint">← Scroll or drag to browse →</div>
+
+    <script type="module">
+      // Import flyer images from the flyers directory
+      const flyerModules = import.meta.glob('/src/flyers/*.{jpg,jpeg,png,gif,webp,JPG,JPEG,PNG,GIF,WEBP}', { eager: true, as: 'url' });
+      const flyers = Object.values(flyerModules);
+
+      const track = document.getElementById('galleryTrack');
+      const container = document.getElementById('galleryContainer');
+      
+      let currentIndex = 0;
+      let flyerElements = [];
+
+      function createFlyerItem(src, index, partyData) {
+        const item = document.createElement('div');
+        item.className = 'flyer-item';
+        item.innerHTML = `
+          <div class="flyer-frame">
+            <img src="${src}" alt="${partyData.name}" />
+          </div>
+          <div class="party-info">
+            <h3>${partyData.name}</h3>
+            <div class="party-date">${partyData.date}</div>
+            <div class="party-venue">${partyData.venue}</div>
+          </div>
+        `;
+        return item;
+      }
+
+      // Party metadata - customize this for each flyer
+      // The key should match the flyer filename
+      const partyMetadata = {
+        // Example entries - update with your actual party info
+        'default': {
+          name: 'EMI Party',
+          date: 'Date TBA',
+          venue: 'Venue TBA'
+        }
+      };
+
+      function getPartyData(flyerPath, index) {
+        const filename = flyerPath.split('/').pop().split('.')[0];
+        return partyMetadata[filename] || {
+          name: `Party ${index + 1}`,
+          date: 'Coming Soon',
+          venue: 'Location TBA'
+        };
+      }
+
+      // Create flyer elements
+      flyers.forEach((flyer, index) => {
+        const partyData = getPartyData(flyer, index);
+        const item = createFlyerItem(flyer, index, partyData);
+        track.appendChild(item);
+        flyerElements.push(item);
+      });
+
+      // If no flyers, show placeholder
+      if (flyers.length === 0) {
+        track.innerHTML = '<p style="color: #999; font-size: 1.5rem; text-align: center;">Add flyers to /src/flyers/</p>';
+      }
+
+      function updatePositions() {
+        const total = flyerElements.length;
+        if (total === 0) return;
+
+        flyerElements.forEach((item, index) => {
+          // Calculate position relative to current
+          let offset = index - currentIndex;
+          
+          // Handle wrapping for infinite scroll effect
+          if (offset > total / 2) offset -= total;
+          if (offset < -total / 2) offset += total;
+
+          let translateX = 0;
+          let translateZ = 0;
+          let rotateY = 0;
+          let opacity = 1;
+          let scale = 1;
+
+          if (offset === 0) {
+            // Center flyer - active
+            translateX = 0;
+            translateZ = 0;
+            rotateY = 0;
+            opacity = 1;
+            scale = 1;
+            item.style.transform = `translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`;
+            item.classList.add('active');
+          } else if (offset === -1 || (offset === total - 1 && total > 2)) {
+            // Left flyer - with skew distortion
+            translateX = -420;
+            translateZ = -150;
+            rotateY = 40;
+            opacity = 1;
+            scale = 0.9;
+            item.style.transform = `translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg) scale(${scale}) skewY(-3deg)`;
+            item.classList.remove('active');
+          } else if (offset === 1 || (offset === -(total - 1) && total > 2)) {
+            // Right flyer - with skew distortion
+            translateX = 420;
+            translateZ = -150;
+            rotateY = -40;
+            opacity = 1;
+            scale = 0.9;
+            item.style.transform = `translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg) scale(${scale}) skewY(3deg)`;
+            item.classList.remove('active');
+          } else if (offset === -2 || offset === total - 2) {
+            // Far left - more distortion
+            translateX = -720;
+            translateZ = -350;
+            rotateY = 55;
+            opacity = 0.7;
+            scale = 0.75;
+            item.style.transform = `translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg) scale(${scale}) skewY(-5deg)`;
+            item.classList.remove('active');
+          } else if (offset === 2 || offset === -(total - 2)) {
+            // Far right - more distortion
+            translateX = 720;
+            translateZ = -350;
+            rotateY = -55;
+            opacity = 0.7;
+            scale = 0.75;
+            item.style.transform = `translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg) scale(${scale}) skewY(5deg)`;
+            item.classList.remove('active');
+          } else {
+            // Hidden
+            translateX = offset > 0 ? 1000 : -1000;
+            translateZ = -600;
+            rotateY = offset > 0 ? -70 : 70;
+            opacity = 0;
+            scale = 0.5;
+            item.style.transform = `translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`;
+            item.classList.remove('active');
+          }
+
+          item.style.opacity = opacity;
+          item.style.zIndex = Math.round((1 - Math.abs(offset)) * 10);
+        });
+      }
+
+      function navigate(direction) {
+        const total = flyerElements.length;
+        if (total === 0) return;
+        
+        currentIndex = (currentIndex + direction + total) % total;
+        updatePositions();
+      }
+
+      // Initial positioning
+      updatePositions();
+
+      // Drag navigation
+      let isDragging = false;
+      let startX = 0;
+      let dragDelta = 0;
+
+      container.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        startX = e.clientX;
+        dragDelta = 0;
+        container.style.cursor = 'grabbing';
+      });
+
+      document.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        dragDelta = e.clientX - startX;
+      });
+
+      document.addEventListener('mouseup', () => {
+        if (isDragging) {
+          if (dragDelta > 50) {
+            navigate(-1);
+          } else if (dragDelta < -50) {
+            navigate(1);
+          }
+          isDragging = false;
+          container.style.cursor = 'grab';
+        }
+      });
+
+      // Touch support
+      container.addEventListener('touchstart', (e) => {
+        isDragging = true;
+        startX = e.touches[0].clientX;
+        dragDelta = 0;
+      });
+
+      document.addEventListener('touchmove', (e) => {
+        if (!isDragging) return;
+        dragDelta = e.touches[0].clientX - startX;
+      });
+
+      document.addEventListener('touchend', () => {
+        if (isDragging) {
+          if (dragDelta > 50) {
+            navigate(-1);
+          } else if (dragDelta < -50) {
+            navigate(1);
+          }
+          isDragging = false;
+        }
+      });
+
+      // Scroll wheel navigation
+      container.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+          if (e.deltaX > 20) navigate(1);
+          else if (e.deltaX < -20) navigate(-1);
+        } else {
+          if (e.deltaY > 20) navigate(1);
+          else if (e.deltaY < -20) navigate(-1);
+        }
+      }, { passive: false });
+
+      // Keyboard navigation
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') navigate(-1);
+        if (e.key === 'ArrowRight') navigate(1);
+      });
+
+      container.style.cursor = 'grab';
+    </script>
+  </body>
+</html>

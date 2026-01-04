@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sets - EMI</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+    <style>
+      body {
+        margin: 0;
+        background: #d4c8bc;
+        min-height: 100vh;
+        overflow: hidden;
+        font-family: 'VT323', 'Monaco', monospace;
+      }
+
+      .sets-page {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        padding-top: 80px;
+      }
+
+      /* Main Retro Player */
+      .main-player {
+        background: linear-gradient(180deg, #c9bdb1 0%, #b8a99a 50%, #a89888 100%);
+        border: 3px solid #8a7a6a;
+        border-radius: 16px;
+        margin: 20px 40px;
+        padding: 25px;
+        box-shadow: 
+          inset 0 2px 0 rgba(255,255,255,0.3),
+          inset 0 -2px 0 rgba(0,0,0,0.2),
+          0 8px 30px rgba(0,0,0,0.3),
+          0 2px 0 #706050;
+        position: relative;
+      }
+
+      .player-body {
+        display: flex;
+        gap: 20px;
+        align-items: stretch;
+      }
+
+      /* LCD Display */
+      .lcd-display {
+        background: #1a2a1a;
+        border: 3px inset #555;
+        border-radius: 4px;
+        padding: 15px 20px;
+        flex: 1;
+        min-height: 120px;
+        box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .lcd-display::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: repeating-linear-gradient(
+          0deg,
+          rgba(0,0,0,0.1) 0px,
+          rgba(0,0,0,0.1) 1px,
+          transparent 1px,
+          transparent 2px
+        );
+        pointer-events: none;
+      }
+
+      .lcd-content {
+        position: relative;
+        z-index: 1;
+      }
+
+      .lcd-title {
+        color: #33ff33;
+        font-size: 1.6rem;
+        margin: 0 0 5px 0;
+        text-shadow: 0 0 10px #33ff33;
+        letter-spacing: 1px;
+      }
+
+      .lcd-artist {
+        color: #33ff33;
+        font-size: 1.2rem;
+        opacity: 0.8;
+        margin: 0 0 15px 0;
+        text-shadow: 0 0 8px #33ff33;
+      }
+
+      .lcd-meta {
+        color: #22cc22;
+        font-size: 1rem;
+        opacity: 0.7;
+      }
+
+      .lcd-time {
+        color: #33ff33;
+        font-size: 2rem;
+        text-shadow: 0 0 15px #33ff33;
+        margin-top: 10px;
+        letter-spacing: 2px;
+      }
+
+      /* CD Tray */
+      .cd-tray {
+        width: 180px;
+        height: 180px;
+        background: linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 
+          inset 0 4px 15px rgba(0,0,0,0.8),
+          0 2px 4px rgba(255,255,255,0.1);
+        position: relative;
+        flex-shrink: 0;
+      }
+
+      .cd-tray::before {
+        content: '';
+        position: absolute;
+        width: 190px;
+        height: 190px;
+        border: 2px solid #444;
+        border-radius: 50%;
+        top: -7px;
+        left: -7px;
+      }
+
+      .active-cd {
+        width: 160px;
+        height: 160px;
+        border-radius: 50%;
+        position: relative;
+        transition: transform 0.1s linear;
+        background: linear-gradient(135deg, #333 0%, #222 100%);
+      }
+
+      .active-cd.spinning {
+        animation: spin 2s linear infinite;
+      }
+
+      .active-cd img {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        object-fit: cover;
+      }
+
+      .active-cd .cd-center {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 30px;
+        height: 30px;
+        background: linear-gradient(135deg, #444 0%, #222 100%);
+        border-radius: 50%;
+        border: 2px solid #555;
+      }
+
+      .active-cd .cd-center::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 8px;
+        height: 8px;
+        background: #111;
+        border-radius: 50%;
+      }
+
+      /* CD shine */
+      .active-cd::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(
+          135deg,
+          transparent 20%,
+          rgba(255,255,255,0.15) 40%,
+          rgba(255,255,255,0.25) 50%,
+          rgba(255,255,255,0.15) 60%,
+          transparent 80%
+        );
+        border-radius: 50%;
+        pointer-events: none;
+      }
+
+      @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+
+      /* Controls Row */
+      .controls-row {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-top: 20px;
+        padding-top: 15px;
+        border-top: 2px solid rgba(0,0,0,0.2);
+      }
+
+      .transport-buttons {
+        display: flex;
+        gap: 8px;
+      }
+
+      .btn {
+        background: linear-gradient(180deg, #666 0%, #444 50%, #333 100%);
+        border: 2px outset #555;
+        border-radius: 4px;
+        width: 50px;
+        height: 40px;
+        font-size: 1.1rem;
+        cursor: pointer;
+        color: #ddd;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.1s;
+        box-shadow: 0 3px 0 #222;
+      }
+
+      .btn:hover {
+        background: linear-gradient(180deg, #777 0%, #555 50%, #444 100%);
+      }
+
+      .btn:active {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 #222;
+      }
+
+      .btn-play {
+        background: linear-gradient(180deg, #4a4 0%, #383 50%, #272 100%);
+        color: #fff;
+      }
+
+      .btn-play:hover {
+        background: linear-gradient(180deg, #5b5 0%, #494 50%, #383 100%);
+      }
+
+      /* Progress */
+      .progress-section {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .progress-container {
+        height: 12px;
+        background: #222;
+        border: 2px inset #444;
+        border-radius: 2px;
+        cursor: pointer;
+        overflow: hidden;
+      }
+
+      .progress-bar {
+        height: 100%;
+        background: linear-gradient(180deg, #5a5 0%, #383 100%);
+        width: 0%;
+        transition: width 0.1s linear;
+        box-shadow: 0 0 10px rgba(50,200,50,0.5);
+      }
+
+      .time-labels {
+        display: flex;
+        justify-content: space-between;
+        color: #666;
+        font-size: 0.9rem;
+      }
+
+      /* Volume */
+      .volume-section {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .volume-label {
+        color: #555;
+        font-size: 1rem;
+      }
+
+      .volume-slider {
+        width: 80px;
+        height: 8px;
+        background: #333;
+        border-radius: 4px;
+        appearance: none;
+        cursor: pointer;
+      }
+
+      .volume-slider::-webkit-slider-thumb {
+        appearance: none;
+        width: 16px;
+        height: 20px;
+        background: linear-gradient(180deg, #888 0%, #555 100%);
+        border-radius: 2px;
+        border: 1px solid #666;
+        cursor: pointer;
+      }
+
+      /* CD Collection */
+      .cd-collection {
+        flex: 1;
+        padding: 20px 40px;
+        overflow: hidden;
+      }
+
+      .collection-label {
+        color: #666;
+        font-size: 1.2rem;
+        margin-bottom: 15px;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+      }
+
+      .cd-scroll {
+        display: flex;
+        gap: 30px;
+        overflow-x: auto;
+        padding: 20px 10px;
+        scroll-behavior: smooth;
+      }
+
+      .cd-scroll::-webkit-scrollbar {
+        height: 8px;
+      }
+
+      .cd-scroll::-webkit-scrollbar-track {
+        background: #baa;
+        border-radius: 4px;
+      }
+
+      .cd-scroll::-webkit-scrollbar-thumb {
+        background: #876;
+        border-radius: 4px;
+      }
+
+      /* CD Case */
+      .cd-case {
+        flex-shrink: 0;
+        cursor: pointer;
+        transition: transform 0.2s ease;
+        text-align: center;
+      }
+
+      .cd-case:hover {
+        transform: scale(1.05) translateY(-5px);
+      }
+
+      .cd-case.active {
+        transform: scale(1.08) translateY(-8px);
+      }
+
+      .cd-jewel {
+        width: 140px;
+        height: 140px;
+        background: linear-gradient(135deg, #f8f8f8 0%, #ddd 100%);
+        border-radius: 4px;
+        padding: 8px;
+        box-shadow: 
+          0 4px 15px rgba(0,0,0,0.3),
+          inset 0 1px 0 rgba(255,255,255,0.8);
+        position: relative;
+      }
+
+      .cd-jewel img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 2px;
+      }
+
+      .cd-jewel::after {
+        content: '';
+        position: absolute;
+        top: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 3px;
+        height: calc(100% - 16px);
+        background: linear-gradient(180deg, transparent, rgba(0,0,0,0.1), transparent);
+      }
+
+      .cd-label {
+        margin-top: 10px;
+        color: #555;
+        font-size: 1rem;
+        max-width: 140px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      /* Navbar override */
+      .navbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 1000;
+        background: rgba(212, 200, 188, 0.95);
+        backdrop-filter: blur(10px);
+      }
+
+      /* No sets message */
+      .no-sets {
+        color: #888;
+        font-size: 1.4rem;
+        padding: 40px;
+        text-align: center;
+      }
+
+      /* Retro screws */
+      .screw {
+        position: absolute;
+        width: 12px;
+        height: 12px;
+        background: linear-gradient(135deg, #888 0%, #555 50%, #666 100%);
+        border-radius: 50%;
+        box-shadow: inset 0 1px 2px rgba(255,255,255,0.3), inset 0 -1px 2px rgba(0,0,0,0.3);
+      }
+
+      .screw::after {
+        content: '';
+        position: absolute;
+        top: 5px;
+        left: 2px;
+        width: 8px;
+        height: 2px;
+        background: #333;
+        border-radius: 1px;
+      }
+
+      .screw-tl { top: 10px; left: 10px; }
+      .screw-tr { top: 10px; right: 10px; }
+      .screw-bl { bottom: 10px; left: 10px; }
+      .screw-br { bottom: 10px; right: 10px; }
+
+      /* LED indicators */
+      .led-strip {
+        display: flex;
+        gap: 6px;
+        margin-left: auto;
+      }
+
+      .led {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #222;
+        box-shadow: inset 0 1px 2px rgba(0,0,0,0.5);
+      }
+
+      .led.active {
+        background: #3f3;
+        box-shadow: 0 0 10px #3f3, 0 0 20px #3f3;
+      }
+
+      .led.power {
+        background: #f33;
+        box-shadow: 0 0 8px #f33;
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="nav-container">
+        <a href="index.html" class="nav-brand"></a>
+        <ul class="nav-menu">
+          <li class="nav-item"><a href="index.html" class="nav-link">Home</a></li>
+          <li class="nav-item"><a href="parties.html" class="nav-link">Parties</a></li>
+          <li class="nav-item"><a href="sets.html" class="nav-link">Sets</a></li>
+          <li class="nav-item"><a href="#about" class="nav-link">About</a></li>
+        </ul>
+        <ul class="nav-right">
+          <li class="nav-item"><a href="#contact" class="nav-link">Contact</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <div class="sets-page">
+      <!-- Main Player -->
+      <div class="main-player">
+        <div class="screw screw-tl"></div>
+        <div class="screw screw-tr"></div>
+        <div class="screw screw-bl"></div>
+        <div class="screw screw-br"></div>
+        
+        <div class="player-body">
+          <div class="lcd-display">
+            <div class="lcd-content">
+              <h2 class="lcd-title" id="lcdTitle">NO DISC</h2>
+              <p class="lcd-artist" id="lcdArtist">INSERT CD</p>
+              <div class="lcd-meta" id="lcdMeta">--</div>
+              <div class="lcd-time" id="lcdTime">--:-- / --:--</div>
+            </div>
+          </div>
+          <div class="cd-tray">
+            <div class="active-cd" id="activeCd">
+              <div class="cd-center"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <div class="transport-buttons">
+            <button class="btn" id="btnPrev">⏮</button>
+            <button class="btn btn-play" id="btnPlay">▶</button>
+            <button class="btn" id="btnPause">⏸</button>
+            <button class="btn" id="btnStop">⏹</button>
+            <button class="btn" id="btnNext">⏭</button>
+          </div>
+          
+          <div class="progress-section">
+            <div class="progress-container" id="progressContainer">
+              <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <div class="time-labels">
+              <span id="currentTime">00:00</span>
+              <span id="totalTime">00:00</span>
+            </div>
+          </div>
+
+          <div class="volume-section">
+            <span class="volume-label">VOL</span>
+            <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="80">
+          </div>
+
+          <div class="led-strip">
+            <div class="led power"></div>
+            <div class="led" id="ledPlay"></div>
+            <div class="led" id="ledPause"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CD Collection -->
+      <div class="cd-collection">
+        <div class="collection-label">CD Collection</div>
+        <div class="cd-scroll" id="cdScroll">
+          <!-- CDs will be loaded here -->
+        </div>
+      </div>
+
+      <audio id="mainAudio"></audio>
+    </div>
+
+    <script type="module">
+      // Import all set covers and audio files
+      const coverModules = import.meta.glob('/src/sets/*/*.{jpg,jpeg,png,gif,webp,JPG,JPEG,PNG}', { eager: true, as: 'url' });
+      const audioModules = import.meta.glob('/src/sets/*/*.{mp3,wav,ogg,m4a,MP3,WAV,OGG,M4A}', { eager: true, as: 'url' });
+
+      // Group files by folder
+      function groupByFolder(modules) {
+        const groups = {};
+        Object.entries(modules).forEach(([path, url]) => {
+          const parts = path.split('/');
+          const folderName = parts[parts.length - 2];
+          if (!groups[folderName]) groups[folderName] = [];
+          groups[folderName].push({ path, url, filename: parts[parts.length - 1] });
+        });
+        return groups;
+      }
+
+      const covers = groupByFolder(coverModules);
+      const audios = groupByFolder(audioModules);
+      const setFolders = [...new Set([...Object.keys(covers), ...Object.keys(audios)])];
+
+      // Elements
+      const cdScroll = document.getElementById('cdScroll');
+      const mainAudio = document.getElementById('mainAudio');
+      const activeCd = document.getElementById('activeCd');
+      const lcdTitle = document.getElementById('lcdTitle');
+      const lcdArtist = document.getElementById('lcdArtist');
+      const lcdMeta = document.getElementById('lcdMeta');
+      const lcdTime = document.getElementById('lcdTime');
+      const progressBar = document.getElementById('progressBar');
+      const progressContainer = document.getElementById('progressContainer');
+      const currentTimeEl = document.getElementById('currentTime');
+      const totalTimeEl = document.getElementById('totalTime');
+      const volumeSlider = document.getElementById('volumeSlider');
+      const ledPlay = document.getElementById('ledPlay');
+      const ledPause = document.getElementById('ledPause');
+
+      let currentSetIndex = -1;
+      let sets = [];
+
+      // Build sets data
+      setFolders.forEach((folderName) => {
+        const cover = covers[folderName]?.[0]?.url || '';
+        const audio = audios[folderName]?.[0];
+        const displayName = folderName.replace(/-/g, ' ').replace(/_/g, ' ');
+        
+        sets.push({
+          name: displayName,
+          folder: folderName,
+          cover: cover,
+          audio: audio?.url || '',
+          filename: audio?.filename || ''
+        });
+      });
+
+      // Create CD cases
+      if (sets.length === 0) {
+        cdScroll.innerHTML = '<div class="no-sets">No sets found. Add folders to /src/sets/</div>';
+      }
+
+      sets.forEach((set, index) => {
+        const cdCase = document.createElement('div');
+        cdCase.className = 'cd-case';
+        cdCase.dataset.index = index;
+        cdCase.innerHTML = `
+          <div class="cd-jewel">
+            ${set.cover ? `<img src="${set.cover}" alt="${set.name}">` : ''}
+          </div>
+          <div class="cd-label">${set.name}</div>
+        `;
+        cdCase.addEventListener('click', () => loadSet(index));
+        cdScroll.appendChild(cdCase);
+      });
+
+      function formatTime(seconds) {
+        if (isNaN(seconds)) return '--:--';
+        const m = Math.floor(seconds / 60);
+        const s = Math.floor(seconds % 60);
+        return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+      }
+
+      function loadSet(index) {
+        if (index < 0 || index >= sets.length) return;
+        
+        currentSetIndex = index;
+        const set = sets[index];
+
+        // Update active state
+        document.querySelectorAll('.cd-case').forEach((c, i) => {
+          c.classList.toggle('active', i === index);
+        });
+
+        // Update display
+        lcdTitle.textContent = set.name.toUpperCase();
+        lcdArtist.textContent = set.folder;
+        lcdMeta.textContent = set.filename;
+
+        // Update CD
+        if (set.cover) {
+          activeCd.innerHTML = `<img src="${set.cover}" alt="${set.name}"><div class="cd-center"></div>`;
+        }
+
+        // Load audio
+        mainAudio.src = set.audio;
+        mainAudio.load();
+      }
+
+      function play() {
+        if (currentSetIndex === -1 && sets.length > 0) {
+          loadSet(0);
+        }
+        mainAudio.play();
+        activeCd.classList.add('spinning');
+        ledPlay.classList.add('active');
+        ledPause.classList.remove('active');
+      }
+
+      function pause() {
+        mainAudio.pause();
+        activeCd.classList.remove('spinning');
+        ledPlay.classList.remove('active');
+        ledPause.classList.add('active');
+      }
+
+      function stop() {
+        mainAudio.pause();
+        mainAudio.currentTime = 0;
+        activeCd.classList.remove('spinning');
+        ledPlay.classList.remove('active');
+        ledPause.classList.remove('active');
+        progressBar.style.width = '0%';
+      }
+
+      function prev() {
+        if (sets.length === 0) return;
+        const newIndex = currentSetIndex <= 0 ? sets.length - 1 : currentSetIndex - 1;
+        loadSet(newIndex);
+        play();
+      }
+
+      function next() {
+        if (sets.length === 0) return;
+        const newIndex = currentSetIndex >= sets.length - 1 ? 0 : currentSetIndex + 1;
+        loadSet(newIndex);
+        play();
+      }
+
+      // Event listeners
+      document.getElementById('btnPlay').addEventListener('click', play);
+      document.getElementById('btnPause').addEventListener('click', pause);
+      document.getElementById('btnStop').addEventListener('click', stop);
+      document.getElementById('btnPrev').addEventListener('click', prev);
+      document.getElementById('btnNext').addEventListener('click', next);
+
+      mainAudio.addEventListener('timeupdate', () => {
+        const percent = (mainAudio.currentTime / mainAudio.duration) * 100;
+        progressBar.style.width = percent + '%';
+        currentTimeEl.textContent = formatTime(mainAudio.currentTime);
+        lcdTime.textContent = `${formatTime(mainAudio.currentTime)} / ${formatTime(mainAudio.duration)}`;
+      });
+
+      mainAudio.addEventListener('loadedmetadata', () => {
+        totalTimeEl.textContent = formatTime(mainAudio.duration);
+      });
+
+      mainAudio.addEventListener('ended', () => {
+        next();
+      });
+
+      progressContainer.addEventListener('click', (e) => {
+        const rect = progressContainer.getBoundingClientRect();
+        const percent = (e.clientX - rect.left) / rect.width;
+        mainAudio.currentTime = percent * mainAudio.duration;
+      });
+
+      volumeSlider.addEventListener('input', (e) => {
+        mainAudio.volume = e.target.value / 100;
+      });
+
+      // Set initial volume
+      mainAudio.volume = 0.8;
+    </script>
+  </body>
+</html>
